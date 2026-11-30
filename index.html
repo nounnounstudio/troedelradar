@@ -334,7 +334,7 @@ function makeMarket(r,i){const g=geo(r.lat,r.lon);return{id:r.id,name:r.name,typ
 function seed(){const s={v:4,stage:1,launchAll:true,wave1:true,user:null,accounts:{},u:{guest:emptyBucket()},markets:REAL_RAW.map(makeMarket),finds:SAMPLE_FINDS.map((f,i)=>({...f,id:'p'+(i+1),owner:'beispiel',user:'Beispiel',sample:true,mid:null,value:0,likers:{},votes:{deal:0,fair:0,high:0},voters:{},at:Date.now()-(i+1)*36e5})),checks:SAMPLE_CHECKS.map((c,i)=>({id:'c'+(i+1),owner:'beispiel',user:'Beispiel',sample:true,title:c.title,state:c.state,art:c.art,est:c.est.map(v=>({v,by:'beispiel'})),at:Date.now()-(i+2)*72e5})),reports:[],claims:[],partners:[],orgs:{},modLog:[],searchLog:{},dataVersion:'d13'};return s}
 let S,_mkLast='',_mkT=null;function load(){try{const r=localStorage.getItem('troedelradar');if(r){const p=JSON.parse(r);if(p.v===4&&p.dataVersion==='d13'){if(!Array.isArray(p.markets)){const m=localStorage.getItem('tr_mk');let L=null;try{L=m&&JSON.parse(m)}catch(x){}if(Array.isArray(L)){p.markets=L;_mkLast=m}else{p.markets=seed().markets;delete p.sbSince}}p.launchAll=true;if(!p.wave1){p.stage=1;p.wave1=true}return p}}}catch(e){}return seed()}
 // Speichern: der kleine Teil sofort, die große Marktliste erst, wenn das Handy Zeit hat (spart bei jedem Tippen ca. 100 ms)
-function save(){try{const {markets,...rest}=S;localStorage.setItem('troedelradar',JSON.stringify(rest));mkSaveSoon()}catch(e){}if(LIVE){sbSoon();pushSoon()}}
+function save(){try{const {markets,...rest}=S;localStorage.setItem('troedelradar',JSON.stringify(rest));mkSaveSoon()}catch(e){}if(LIVE){sbSoon();pushSoon();if(typeof bzSoon==='function')bzSoon()}}
 function mkSaveNow(){if(_mkT){clearTimeout(_mkT);_mkT=null}try{const j=JSON.stringify(S.markets);if(j!==_mkLast){localStorage.setItem('tr_mk',j);_mkLast=j}}catch(e){}}
 function mkSaveSoon(){if(_mkT)return;_mkT=setTimeout(()=>{(window.requestIdleCallback||(f=>setTimeout(f,0)))(()=>{_mkT=null;mkSaveNow()},{timeout:2500})},1500)}
 addEventListener('pagehide',()=>{if(_mkT)mkSaveNow()});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&_mkT)mkSaveNow()});
@@ -344,7 +344,7 @@ const cu=()=>S.user?S.accounts[S.user]:null;
 const me=()=>S.u[S.user||'guest'];
 const role=()=>cu()?cu().role:'gast';
 const isAdmin=()=>role()==='admin';
-const st=n=>S.stage>=n;
+const st=n=>LIVE||S.stage>=n;
 const allBuckets=()=>Object.values(S.u);
 const mk=id=>S.markets.find(m=>m.id===id);
 const homeGeo=()=>{const c=plzOf(me().plz||'');return c?geo(c[0],c[1]):null};
@@ -371,8 +371,8 @@ const fmtT=m=>m.timeOpen?'Uhrzeit nicht bekannt':m.endOpen?'ab '+m.from+' Uhr':m
 const fmtPlace=m=>m.hideAddr&&dayDiff(nextD(m))>0?`${m.plz||''} ${m.ort}, Adresse am Verkaufstag`.trim():[m.ortName,m.street,[m.plz,m.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ');
 const feeT=m=>m.feeText||(m.fee==null?'Nicht bekannt':m.fee?eur(m.fee):'Kostenlos');
 const myMarkets=()=>S.markets.filter(m=>S.user&&(m.owner===S.user||(m.team||[]).includes(S.user))&&!m.removed);
-const proOn=k=>!st(2)||me().pro===k;
-const isPlus=()=>!st(3)||!!me().plus||!!(me().familyOf&&S.u[me().familyOf]&&S.u[me().familyOf].plus);
+const proOn=k=>LIVE||!st(2)||me().pro===k;
+const isPlus=()=>LIVE||!st(3)||!!me().plus||!!(me().familyOf&&S.u[me().familyOf]&&S.u[me().familyOf].plus);
 function goodsText(m){return[m.name,m.ort,m.plz,m.street,m.ortName,m.desc,m.organizer,...(m.goods||[]),...(m.stands||[]).flatMap(s=>[s.name,s.desc,...(s.goods||[])]),...(m.yards||[]).flatMap(y=>[y.name,y.goods])].join(' ').toLowerCase()}
 const listHits=m=>me().lists.filter(l=>goodsText(m).includes(l.toLowerCase()));
 function weekend(){const t=today0(),d=t.getDay();const s=d===0?add(t,-1):add(t,6-d);return{sa:iso(s),so:iso(add(s,1)),sa2:iso(add(s,7)),so2:iso(add(s,8))}}
@@ -818,7 +818,7 @@ function vKonto(){const u=cu();const legal=`<div class="panel">${langPicker()}</
  ${legal}${U.confirm==='del'?`<div class="panel"><b>Konto wirklich endgültig löschen?</b><p class="small">${LIVE?'Gelöscht werden dein Profil, deine Merklisten, Routen, Besuche, Bewertungen, Übernahme-Anfragen und deine Veranstalter-Seite. Von dir eingetragene Märkte können ohne Bezug zu dir bestehen bleiben. Das lässt sich nicht rückgängig machen.':'Gelöscht wird alles von diesem Konto: Einträge, Funde, Preis-Checks, Schätzungen, Bewertungen, Reservierungen, Nachrichten, Meldungen, Nachweise, Veranstalter-Seite, Merklisten, Einnahmen und Abos. Das lässt sich nicht rückgängig machen.'}</p><div class="rowx"><button class="btn bad sm" data-a="delAcc">Ja, alles löschen</button><button class="btn sm" data-a="askConfirm" data-k="">Abbrechen</button></div></div>`:`<div class="rowx"><button class="btn sm" data-a="logout">Abmelden</button><button class="btn bad sm" data-a="askConfirm" data-k="del">Konto löschen</button></div>`}${st(3)?creatorBlock()+refBlock():''}`}
 
 /* ---------- Admin ---------- */
-function vAdmin(){const open=S.markets.filter(m=>m.review&&!m.removed).length+S.reports.length+S.claims.filter(c=>c.status==='offen').length;const o=[['review',`Prüfen${open?` (${open})`:''}`],['data','Daten'],['accounts','Konten']];if(st(2))o.push(['vereine','Vereine']);if(st(3))o.push(['partner','Partner'],['creator','Creator']);o.push(['start','Startumfang']);return`<h1>Admin</h1><p class="small muted">Diesen Bereich sehen nur Administratoren. In der echten App schützt ihn der Server.</p>${segs('admin',o)}${{review:vQueue,data:vData,accounts:vAccounts,partner:vPartnerAdmin,creator:vCreatorAdmin,vereine:vVereinAdmin,start:vStart}[U.seg.admin]()}`}
+function vAdmin(){const open=S.markets.filter(m=>m.review&&!m.removed).length+S.reports.length+S.claims.filter(c=>c.status==='offen').length;const o=[['review',`Prüfen${open?` (${open})`:''}`],['data','Daten'],['accounts','Konten']];if(st(2))o.push(['vereine','Vereine']);if(st(3)){o.push(['partner','Partner']);if(!LIVE)o.push(['creator','Creator'])}o.push(['start','Startumfang']);return`<h1>Admin</h1><p class="small muted">Diesen Bereich sehen nur Administratoren. In der echten App schützt ihn der Server.</p>${segs('admin',o)}${{review:vQueue,data:vData,accounts:vAccounts,partner:vPartnerAdmin,creator:vCreatorAdmin,vereine:vVereinAdmin,start:vStart}[U.seg.admin]()}`}
 function vQueue(){return vContactAdmin()+vQueue0()}
 function vQueue0(){const nw=S.markets.filter(m=>m.review&&!m.removed),cl=S.claims.filter(c=>c.status==='offen'),R=S.reports;if(!nw.length&&!R.length&&!cl.length)return'<div class="panel"><b>Alles geprüft</b><p class="small muted">Gerade liegt nichts an.</p></div>';const acct=id=>S.accounts[id]?S.accounts[id].name:'Unbekannt';
  return`<div class="stack">${cl.map(c=>{const m=mk(c.mid);return`<div class="panel"><span class="tag warn" style="align-self:flex-start">Übernahme mit Nachweis</span><b>${H(m?m.name:'Entfernt')}</b><dl class="facts"><dt>Konto</dt><dd>${H(acct(c.by))}</dd><dt>Name</dt><dd>${H(c.name)}</dd><dt>Verein/Firma</dt><dd>${H(c.org)}</dd><dt>Mail</dt><dd>${H(c.mail)}</dd>${c.tel?`<dt>Telefon</dt><dd>${H(c.tel)}</dd>`:''}${c.link?`<dt>Link</dt><dd>${/^https?:/.test(c.link)?`<a href="${H(c.link)}" target="_blank" rel="noopener">${H(c.link)}</a>`:H(c.link)}</dd>`:''}${c.fileName?`<dt>Datei</dt><dd>${H(c.fileName)}</dd>`:''}${c.note?`<dt>Hinweis</dt><dd>${H(c.note)}</dd>`:''}${m&&m.organizer?`<dt>Laut Quelle</dt><dd>${H(m.organizer)}</dd>`:''}</dl>${c.file?`<img src="${c.file}" alt="Nachweis" class="proof">`:''}${c.proof?`<button class="btn sm" data-a="sbProof" data-id="${c.id}" style="align-self:flex-start">Nachweis öffnen</button>`:''}${m&&m.src?`<a class="btn sm" style="align-self:flex-start" href="${H(m.src)}" target="_blank" rel="noopener">Quelle des Eintrags</a>`:''}<p class="small muted">Prüfe, ob Name, Mail und Link wirklich zum Veranstalter gehören. Im Zweifel rufe an.</p><div class="rowx"><button class="btn pri sm" data-a="claimOk" data-id="${c.id}">Nachweis passt, freigeben</button><button class="btn bad sm" data-a="claimNo" data-id="${c.id}">Ablehnen</button></div></div>`}).join('')}
@@ -1064,7 +1064,7 @@ async function sbEnter(mergeGuest){const {p}=await sbProfile();sb.profPlz=p.plz|
 async function sbBoot(){document.body.classList.add('live');let hash={};if(location.hash.includes('error_code=')){sb.mode='linkerr';U.tab='konto';try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}}if(location.hash.includes('access_token=')){hash=Object.fromEntries(new URLSearchParams(location.hash.slice(1)));sbSess(sbNorm({access_token:hash.access_token,refresh_token:hash.refresh_token,expires_at:+hash.expires_at,expires_in:+hash.expires_in}));try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}if(hash.type==='recovery'){sb.mode='newpass';U.tab='konto'}}else if(!sb.sess){try{sbSess(JSON.parse(localStorage.getItem('tr_sess')||'null'))}catch(e){}}
  if(S.user&&!sb.sess){sbForget()}
  render();if(S.markets.some(m=>!m.removed)&&window.__splashOff)window.__splashOff();
- try{const n=await sbDelta();S.syncAt=Date.now();await sbExtras();await hdLoad();await fdLoad();if(sb.sess&&hash.type!=='recovery'){await sbEnter(!S.user||hash.type==='signup')}else if(sb.sess){await sbEnter(false)}if(S.user)sbSoon();save();sbQuietRender()}catch(e){console.warn('Start',e&&e.message);if(e&&e.net){sb.off=true;render()}else if(e&&e.status===401){sbForget();sbSess(null);render()}}sb.ready=true;if(window.__splashOff)window.__splashOff();pushReady().then(ok=>{if(ok){render();pushSync(false).catch(()=>{})}})}
+ try{const n=await sbDelta();S.syncAt=Date.now();await sbExtras();await hdLoad();await fdLoad();await bzLoad();if(sb.sess&&hash.type!=='recovery'){await sbEnter(!S.user||hash.type==='signup')}else if(sb.sess){await sbEnter(false)}if(S.user)sbSoon();save();sbQuietRender()}catch(e){console.warn('Start',e&&e.message);if(e&&e.net){sb.off=true;render()}else if(e&&e.status===401){sbForget();sbSess(null);render()}}sb.ready=true;if(window.__splashOff)window.__splashOff();pushReady().then(ok=>{if(ok){render();pushSync(false).catch(()=>{})}})}
 function sbForget(){const id=S.user;S.user=null;if(id){delete S.u[id];delete S.accounts[id]}sb.base=null;sb.rated={};S.reports=[];S.claims=[];Object.keys(S.accounts).forEach(k=>delete S.accounts[k]);Object.keys(S.u).forEach(k=>{if(k!=='guest')delete S.u[k]});S.markets=S.markets.filter(m=>!m.review&&!m.removed)}
 /* Markt speichern */
 function sbRow(m){const c=m.plz&&plzOf(m.plz);const r={name:m.name,type:m.type,time_from:m.timeOpen?null:m.from,time_to:(m.timeOpen||m.endOpen)?null:m.to,place_name:m.ortName||null,street:m.street||null,plz:m.plz||null,city:m.ort,state:m.bl||null,fee_text:m.feeText||(m.fee!=null?m.fee+' €':null),entry_text:m.entry||null,organizer:m.organizer||null,description:m.desc||null,goods:m.goods||[],facilities:m.fac||[],source_url:m.src||null,source_type:m.srcType||null,note:m.note||null,contact_mail:m.contactMail||null,contact_url:m.contactUrl||null,checked_at:m.checkedAt||null};if(m._lat){r.lat=m._lat;r.lon=m._lon}else if(c&&!m.dbId&&!isUuid(m.id)&&!m.real){r.lat=c[0];r.lon=c[1]}return r}
@@ -1145,7 +1145,7 @@ function pushPanel(full){if(!LIVE||!PS.ready)return'';if(window.Capacitor)return
 
 // Ohne Netz: Hinweis zeigen und beim Wiederverbinden automatisch aktualisieren
 function offStrip(){if(!LIVE||!sb.off)return'';const t=S.syncAt?new Date(S.syncAt):null;const when=t?(dayDiff(t.toISOString().slice(0,10))===0?'von heute, '+t.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr':'vom '+t.toLocaleDateString('de-DE',{day:'numeric',month:'numeric'})):', die zuletzt geladen wurden';return`<div class="offstrip" role="status">${ic('wifi-off')}<span><b>Kein Internet.</b> <span>Du siehst die Märkte ${when}. Sobald du wieder online bist, aktualisiert sich alles von selbst.</span></span></div>`}
-async function sbReconnect(){if(!LIVE||!sb.ready)return;try{await sbDelta();await hdLoad();await fdLoad();S.syncAt=Date.now();sb.off=false;save();sbQuietRender()}catch(e){if(e&&e.net){sb.off=true;render()}}}
+async function sbReconnect(){if(!LIVE||!sb.ready)return;try{await sbDelta();await hdLoad();await fdLoad();await bzLoad();S.syncAt=Date.now();sb.off=false;save();sbQuietRender()}catch(e){if(e&&e.net){sb.off=true;render()}}}
 window.addEventListener('online',()=>{if(sb.off)sbReconnect()});
 window.addEventListener('offline',()=>{if(LIVE&&sb.ready){sb.off=true;render()}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&LIVE&&sb.ready&&(sb.off||(S.syncAt&&Date.now()-S.syncAt>6*3600e3)))sbReconnect()});
@@ -1186,6 +1186,65 @@ function fdWrap(){if(!LIVE)return;
  const oEst=F.estimate;F.estimate=function(fd,form){const c=S.checks.find(x=>x.id===form.dataset.id);const had=c&&c.est.some(e=>e.by===S.user);const r=oEst.call(this,fd,form);const mine=c&&c.est.find(e=>e.by===S.user);if(c&&c.db&&!had&&mine)sbLater(()=>sbIns('check_estimates',[{check_id:c.id,user_id:S.user,value:mine.v}],'check_id,user_id'),'Deine Schätzung konnte nicht gespeichert werden.');return r};
 }
 function fdValueSync(id){const f=S.finds.find(x=>x.id===id);if(!LIVE||!f||!f.db||f.owner!==S.user)return;clearTimeout(FD.vt);FD.vt=setTimeout(()=>sbLater(()=>sbReq('finds?id=eq.'+f.id,{method:'PATCH',body:{estimated_value:f.value||0}}),'Der Wert konnte nicht gespeichert werden.'),800)}
+
+/* Geschäfts-Funktionen am Server: Verkäufer-Bereich, Standplätze, Lageplan, QR-Check-in, Eilmeldungen, Partner.
+   Die Oberfläche arbeitet weiter mit S (lokal); hier wird geladen und Änderungen werden abgeglichen. */
+const BZ={last:{},t:null,busy:false,warned:false,loaded:false};
+const PRIV_KEYS=['bag','pack','ledger','profiles','activeProfile','guessed','points','streak','waitlist','routeOpt','couponUsed','recapSeen','wxNoted'];
+const bzJ=o=>JSON.stringify(o);
+function bzPriv(){const b=me(),o={};PRIV_KEYS.forEach(k=>{if(b[k]!==undefined)o[k]=b[k]});return o}
+function bzShadow(id,name){if(!S.u[id])S.u[id]={...emptyBucket(),shadow:true,name:name||''};return S.u[id]}
+function bzBookRow(x,m,r){return{id:x.id,market_id:m.dbId,day:x.date,item_id:x.itemId,stall:x.stall||null,fee:x.fee==null?null:+x.fee,seller_name:(x.seller||'Verkäufer').slice(0,80),contact:(x.contact||'').slice(0,120),status:x.status,code:x.code||null,paid:!!(r&&r.paid),checked:!!(r&&r.checked),msgs:x.msgs||[]}}
+function bzMyBookings(){const out=[];allBuckets().forEach(b=>(b.bookings||[]).forEach(x=>{const m=mk(x.mid);if(!m||!m.dbId)return;const mineSeller=b===me(),mineOwner=m.owner===S.user;if(!mineSeller&&!mineOwner)return;out.push({x,m,b,mineSeller})}));return out}
+async function bzLoad(){if(!LIVE)return;try{
+ const byDb={};S.markets.forEach(m=>{if(m.dbId)byDb[m.dbId]=m});
+ const[X,P]=await Promise.all([sbReq('market_extras?select=market_id,plan,pay_info,alerts,auto_wait'),sbReq('partners?select=id,data,active,imps,clicks,shown,redeems')]);
+ (X||[]).forEach(r=>{const m=byDb[r.market_id];if(!m)return;m.plan=r.plan||null;m.payInfo=r.pay_info||m.payInfo||'';m.alerts=Array.isArray(r.alerts)?r.alerts:[];m.autoWait=!!r.auto_wait;m.res=m.res||{};BZ.last['x'+r.market_id]=bzJ({plan:m.plan,pay_info:m.payInfo||null,alerts:m.alerts,auto_wait:!!m.autoWait})});
+ S.partners=(P||[]).map(r=>{const p={...r.data,id:r.id,active:r.active,imps:r.imps,clicks:r.clicks,shown:r.shown,redeems:r.redeems};BZ.last['p'+r.id]=bzJ({data:r.data,active:r.active});return p});
+ // Belegte Plätze ohne Namen (für alle)
+ const planned=S.markets.filter(m=>m.plan&&m.dbId).map(m=>m.dbId);
+ planned.forEach(id=>{const m=byDb[id];m.res={}});
+ if(planned.length){const T=await sbRpc('bookings_taken',{p_markets:planned})||[];T.forEach(t=>{const m=byDb[t.market_id];if(!m)return;(m.res[t.day]=m.res[t.day]||{})[t.item_id]={status:t.status==='zugesagt'?'belegt':'anfrage',bookingId:null,seller:'',paid:false,checked:false,code:''}})}
+ if(S.user){
+  const[U_,B]=await Promise.all([sbReq('user_private?select=data&user_id=eq.'+S.user),sbReq('bookings?select=*&order=created_at.asc')]);
+  const d=U_&&U_[0]&&U_[0].data;if(d){PRIV_KEYS.forEach(k=>{if(d[k]!==undefined)me()[k]=d[k]});BZ.last.priv=bzJ(bzPriv())}
+  allBuckets().forEach(b=>{if(b.bookings)b.bookings=b.bookings.filter(x=>!x.db)});
+  (B||[]).forEach(r=>{const m=byDb[r.market_id];if(!m)return;const bk=r.seller_id===S.user?me():bzShadow(r.seller_id,r.seller_name);if(r.profile&&bk.shadow&&!bk.profiles.find(p=>p.id===r.profile.id))bk.profiles.push(r.profile);
+   const x={id:r.id,mid:m.id,itemId:r.item_id,date:r.day,stall:r.stall,fee:r.fee==null?null:+r.fee,seller:r.seller_name,contact:r.contact||'',profile:r.profile?r.profile.id:null,status:r.status,code:r.code||'',msgs:r.msgs||[],at:Date.parse(r.created_at),db:1};bk.bookings.push(x);
+   if(r.status==='anfrage'||r.status==='zugesagt'){m.res=m.res||{};(m.res[r.day]=m.res[r.day]||{})[r.item_id]={status:r.status==='zugesagt'?'belegt':'anfrage',bookingId:r.id,seller:r.seller_name,paid:!!r.paid,checked:!!r.checked,code:r.code||''}}
+   BZ.last['b'+r.id]=bzJ(bzBookRow(x,m,(m.res[r.day]||{})[r.item_id]))});
+ }
+ BZ.loaded=true}catch(e){console.warn('Geschäft',e&&e.message)}}
+function bzSoon(){if(!LIVE||!S.user)return;clearTimeout(BZ.t);BZ.t=setTimeout(()=>bzSync().catch(()=>{}),1500)}
+async function bzSync(){if(!LIVE||!S.user||!BZ.loaded||BZ.busy)return;BZ.busy=true;const uidNow=S.user;try{
+ const fail=e=>{if(!BZ.warned){BZ.warned=true;toast(e&&e.net?'Keine Verbindung. Wir speichern, sobald du wieder online bist.':'Speichern am Server hat nicht geklappt.')}};
+ // Persönliches
+ const pj=bzJ(bzPriv());if(pj!==BZ.last.priv){try{await sbIns('user_private',[{user_id:uidNow,data:bzPriv(),updated_at:new Date().toISOString()}],'user_id');BZ.last.priv=pj}catch(e){fail(e)}}
+ // Eigene Märkte: Lageplan, Bezahlhinweis, Eilmeldungen
+ for(const m of S.markets){if(m.owner!==uidNow||!m.dbId)continue;const row={plan:m.plan||null,pay_info:(m.payInfo||'').slice(0,300)||null,alerts:(m.alerts||[]).slice(0,20),auto_wait:!!m.autoWait};const j=bzJ(row);if(j===BZ.last['x'+m.dbId])continue;if(BZ.last['x'+m.dbId]===undefined&&!m.plan&&!m.payInfo&&!(m.alerts||[]).length&&!m.autoWait)continue;try{await sbIns('market_extras',[{market_id:m.dbId,...row,updated_at:new Date().toISOString()}],'market_id');BZ.last['x'+m.dbId]=j}catch(e){fail(e)}}
+ // Standplätze
+ for(const{x,m,b,mineSeller}of bzMyBookings()){
+  if(!isUuid(x.id)){const old=x.id,nid=crypto.randomUUID();x.id=nid;Object.values(m.res||{}).forEach(day=>Object.values(day).forEach(r=>{if(r.bookingId===old)r.bookingId=nid}))}
+  const r=(m.res[x.date]||{})[x.itemId],rr=r&&r.bookingId===x.id?r:null,row=bzBookRow(x,m,rr),j=bzJ(row);if(j===BZ.last['b'+x.id])continue;
+  try{if(!x.db){if(!mineSeller)continue;const prof=(b.profiles||[]).find(p=>p.id===x.profile)||null;await sbReq('bookings',{method:'POST',body:[{...row,seller_id:uidNow,status:'anfrage',paid:false,checked:false,code:null,profile:prof?{id:prof.id,name:prof.name,desc:prof.desc,goods:prof.goods}:null}],headers:{Prefer:'return=minimal'}});x.db=1;if(x.status!=='anfrage'){const p={status:x.status};await sbReq('bookings?id=eq.'+x.id,{method:'PATCH',body:p})}}
+   else{const o=BZ.last['b'+x.id]?JSON.parse(BZ.last['b'+x.id]):{},p={};['status','code','paid','checked','msgs'].forEach(k=>{if(bzJ(o[k])!==bzJ(row[k]))p[k]=row[k]});if(!mineSeller||m.owner===uidNow){}else{delete p.paid;delete p.checked;delete p.code;if(p.status&&p.status!=='storniert')delete p.status}if(Object.keys(p).length)await sbReq('bookings?id=eq.'+x.id,{method:'PATCH',body:p})}
+   BZ.last['b'+x.id]=j}catch(e){fail(e)}}
+ // Partner (nur Admin)
+ if(isAdminLive())for(const p of S.partners){if(!isUuid(p.id))p.id=crypto.randomUUID();const{id,active,imps,clicks,shown,redeems,...data}=p;const j=bzJ({data,active:!!active});if(j===BZ.last['p'+id])continue;try{await sbIns('partners',[{id,data,active:!!active,updated_at:new Date().toISOString()}],'id');BZ.last['p'+id]=j}catch(e){fail(e)}}
+ BZ.warned=false;
+}finally{BZ.busy=false}}
+// Anmelden: danach Geschäftsdaten laden
+if(LIVE&&typeof sbEnter==='function'){const _e=sbEnter;sbEnter=async function(...a){const r=await _e.apply(this,a);try{await bzLoad();sbQuietRender()}catch(e){}return r}}
+// Startphase: Plus und Pro sind kostenlos, Bezahlen kommt später über Google Play und App Store
+const START_FREE=`<div class="panel"><span class="tag good" style="align-self:flex-start">Startphase</span><h3>Alles kostenlos</h3><p class="small">In der Startphase von Trödelradar sind alle Plus- und Pro-Funktionen für dich kostenlos freigeschaltet.</p></div>`;
+if(LIVE){
+ vPlus=function(){return START_FREE};
+ proBtn=function(){return'<span class="tag good">In der Startphase kostenlos</span>'};
+ familyBlock=function(){return''};creatorBlock=function(){return''};promoFreeBlock=function(){return''};
+ vPromo=function(){return'<div class="panel"><h3>Eintrag hervorheben</h3><p class="small muted">Kommt nach der Startphase. Bis dahin werden alle Märkte gleich behandelt.</p></div>'};
+}
+function bzWrap(){if(!LIVE)return;const oOP=A.openPartner;A.openPartner=function(d){const r=oOP.call(this,d);if(!d.nocount&&isUuid(d.id))sbRpc('partner_hit',{p_id:d.id,p_kind:'click'}).catch(()=>{});return r};
+ if(A.redeem){const oR=A.redeem;A.redeem=function(d){const r=oR.call(this,d);if(d&&d.id&&isUuid(d.id))sbRpc('partner_hit',{p_id:d.id,p_kind:'redeem'}).catch(()=>{});return r}}}
 
 /* Sprachen: Die Oberfläche wird nach dem Zeichnen übersetzt. Marktnamen und Beschreibungen bleiben, wie sie eingetragen wurden. */
 const LANGS=[['de','Deutsch'],['en','English'],['tr','Türkçe'],['uk','Українська'],['pl','Polski'],['ro','Română']];
@@ -1388,7 +1447,7 @@ Object.assign(A,PRO_A);Object.assign(F,PRO_F);Object.assign(A,HD_A);Object.assig
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.f;if(!f||!F[f])return;const r=F[f](e.target.dataset,e.target);if(r!==false)render();else save()});
 function route(){const h=location.hash.slice(1);if(h==='kontakt'){U.sheets=[{t:'contact'}];return true}if(h.startsWith('bestaetigen-')){const m=S.markets.find(x=>x.token===h.slice(12));U.sheets=[{t:'confirm',id:m?m.id:''}];return true}if(h.startsWith('markt-')&&mk(h.slice(6))){U.tab='discover';U.sheets=[{t:'detail',id:h.slice(6)}]}else if(h.startsWith('veranstalter-')&&S.orgs[h.slice(13)]){U.sheets=[{t:'org',id:h.slice(13)}]}else if(h.startsWith('code-')){const id=crBy(h.slice(5));if(id&&id!==S.user&&!me().plus&&!me().pro){me().refCreator=id;toast('Creator-Code übernommen')}U.tab='konto';save();return true}else if(h.startsWith('stand-')&&S.u[h.slice(6)]){U.sheets=[{t:'stand',id:h.slice(6)}]}else return false;return true}
 function checkDates(){S.markets.forEach(m=>{const b=m.owner&&S.u[m.owner];if(!b||m.removed)return;const l=lastD(m),n=dayDiff(l);if(n<0&&m.remOver!==l){m.remOver=l;noteTo(b,'Termin','Gibt es neue Termine?',`Für ${m.name} ist kein weiterer Termin eingetragen. Trag neue ein, damit dein Markt wieder sichtbar ist.`,m.id)}else if(n>=0&&n<=30&&m.rem30!==l){m.rem30=l;noteTo(b,'Termin','Dein letzter Termin kommt bald',`${m.name}: Der letzte Termin ist am ${fmtD(l)} Trag am besten schon die nächsten ein.`,m.id)}});save()}
-window.addEventListener('hashchange',()=>{if(route())render()});A_contact();window.__ctInit();checkDates();route();if(LIVE){sbWrap();fdWrap()}render();trStart();if(LIVE)sbBoot();
+window.addEventListener('hashchange',()=>{if(route())render()});A_contact();window.__ctInit();checkDates();route();if(LIVE){sbWrap();fdWrap();bzWrap()}render();trStart();if(LIVE)sbBoot();
 plzLoad().then(ok=>{if(!ok)return;const z=me().plz;if(z&&!PLZ_EXACT[z]){delete U.views.discover;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){if($('#results')){$('#results').innerHTML=vResults();dmapAfter()}}else render()}});
 document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.id==='rc'){const n=$('#rc-n');const i=Math.round(t.scrollLeft/t.clientWidth);if(n)n.textContent=(i+1)+' / '+t.children.length;const B=$('#rc-b'),W=$('#rc-f');if(B)B.disabled=i<=0;if(W)W.disabled=i>=t.children.length-1}},true);
 </script>
