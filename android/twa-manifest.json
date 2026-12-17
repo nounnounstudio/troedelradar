@@ -1,0 +1,70 @@
+{
+  "packageId": "de.nounstudio.troedelradar",
+  "host": "troedelradar.de",
+  "name": "Trödelradar",
+  "launcherName": "Trödelradar",
+  "display": "standalone",
+  "themeColor": "#1846C8",
+  "themeColorDark": "#000000",
+  "navigationColor": "#000000",
+  "navigationColorDark": "#000000",
+  "navigationDividerColor": "#000000",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#1846C8",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "http://localhost:8765/icon-512.png",
+  "maskableIconUrl": "http://localhost:8765/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./troedelradar-upload.jks",
+    "alias": "upload"
+  },
+  "appVersionName": "1.0.3",
+  "appVersionCode": 4,
+  "shortcuts": [
+    {
+      "name": "Märkte am Wochenende",
+      "shortName": "Wochenende",
+      "url": "/#wochenende",
+      "chosenIconUrl": "http://localhost:8765/icon-192.png"
+    },
+    {
+      "name": "Meine Planung",
+      "shortName": "Planung",
+      "url": "/#planen",
+      "chosenIconUrl": "http://localhost:8765/icon-192.png"
+    },
+    {
+      "name": "Meine Funde",
+      "shortName": "Funde",
+      "url": "/#funde",
+      "chosenIconUrl": "http://localhost:8765/icon-192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://troedelradar.de/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {
+    "playBilling": {
+      "enabled": true
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://troedelradar.de/",
+  "minSdkVersion": 24,
+  "orientation": "portrait",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "",
+  "displayOverride": [],
+  "appVersion": "1.0.3"
+}
