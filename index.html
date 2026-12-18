@@ -1444,7 +1444,7 @@ const A={pushOn(){pushOn();return false},pushOff(){pushOff();return false},
  when(d){U.f.when=d.k},ftype(d){const a=U.f.types,i=a.indexOf(d.k);i<0?a.push(d.k):a.splice(i,1)},ffac(d){const a=U.f.fac,i=a.indexOf(d.k);i<0?a.push(d.k):a.splice(i,1)},clearF(){U.f={q:'',radius:RAD0,when:'all',types:[],fac:[]};U.inView=false;delete U.views.discover},
  zoom(d){zoomTo(d.key,+d.f);return false},mapHome(d){const h=ME();animView(d.key,{x:h.x,y:h.y,half:Math.min(U.views[d.key].half,500)},()=>refreshMap(d.key));return false},mapAll(d){const items=d.key==='discover'?visible():(me().routes[U.routeDay]||[]).map(mk).filter(Boolean);animView(d.key,fitView(d.key,items),()=>refreshMap(d.key));return false},bagEdit(d){U.bagEdit=d.id;setTimeout(()=>{const e=$('#bag-ed');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},0)},bagEditEnd(){U.bagEdit=null},bagDel(d){const b=me();b.bag=b.bag.filter(x=>x.id!==d.id);if(U.bagEdit===d.id)U.bagEdit=null},sortBy(d){me().sort=d.k;$('#results').innerHTML=vResults();dmapAfter();updateScales();return false},bagReset(){me().bag.forEach(x=>x.done=false)},seenVote(d){if(!needUser('Für eine Rückmeldung brauchst du ein Konto.'))return false;const m=mk(d.id);m.seen=m.seen||{};const o=m.seen[d.d]=m.seen[d.d]||{};if(o[S.user]===d.v)delete o[S.user];else{o[S.user]=d.v;toast('Danke für deine Rückmeldung')}},seenClear(d){const m=mk(d.id),o=(m.seen||{})[d.d]||{};Object.keys(o).forEach(k=>{if(o[k]==='no')delete o[k]});toast('Erledigt')},careAsk(d){const m=mk(d.id);copy(`Guten Tag,\n\nauf Trödelradar steht Ihr Markt „${m.name}“. Der letzte uns bekannte Termin ist der ${fmtD(lastD(m))} Gibt es schon neue Termine? Dann tragen wir sie gern kostenlos ein.\n\nViele Grüße\nJason Wühr\nTrödelradar\nMilchmarkt 6\n91541 Rothenburg ob der Tauber\n${CONTACT_EMAIL}`,'Anfrage kopiert');return false},careArchive(d){const m=mk(d.id);m.archived=true;m.keepOpen=false;toast('Archiviert')},careRestore(d){const m=mk(d.id);m.archived=false;m.keepOpen=true;toast('Wiederhergestellt')},mapDone(){setLive(null);return false},dmHome(){if(DM.map&&hasHome())DM.map.easeTo({center:llOf(ME()),zoom:Math.max(DM.map.getZoom(),9)});return false},dmAll(){if(DM.map){const L=DM.L||[];if(L.length){const b=new maplibregl.LngLatBounds();L.forEach(m=>b.extend(llOf(m)));DM.map.fitBounds(b,{padding:40,maxZoom:12})}}return false},mapFull(d){setLive(null);U.mapFull=U.mapFull===d.key?false:d.key;refreshMap(d.key);if(DM.map)setTimeout(()=>DM.map.resize(),50);return false},clusterZoom(d){animView('discover',{x:+d.x,y:+d.y,half:+d.h},()=>refreshMap('discover'));return false},toggleInView(){U.inView=!U.inView;$('#results').innerHTML=vResults();dmapAfter();updateScales();return false},allGermany(){U.f.radius=1000;delete U.views.discover;U.inView=false},
  openAdd(){if(!needUser('Zum Eintragen brauchst du ein Konto.'))return false;U.draft={photos:[]};U.sheets.push({t:'add'})},openCopy(d){if(!needUser())return false;const c=mk(d.id);U.draft={photos:[...(c.photos||[])]};U.sheets.push({t:'add',copy:d.id})},openEdit(d){U.draft={photos:[]};U.sheets.push({t:'add',id:d.id})},
- fav(d){const b=me(),m=mk(d.id);if(b.fav[d.id]){delete b.fav[d.id];toast('Nicht mehr gemerkt')}else{b.fav[d.id]={remind:'abend'};toast(LIVE?'Gemerkt. Du findest ihn unter Planen, Gemerkt.':'Gemerkt. Erinnerung am Abend vorher ist an.')}},
+ fav(d){const b=me(),m=mk(d.id);if(b.fav[d.id]){delete b.fav[d.id];toast('Nicht mehr gemerkt')}else{b.fav[d.id]={remind:'abend'};if(window.NS_BEWERTUNG)window.NS_BEWERTUNG();toast(LIVE?'Gemerkt. Du findest ihn unter Planen, Gemerkt.':'Gemerkt. Erinnerung am Abend vorher ist an.')}},
  addRoute(d){const b=me(),m=mk(d.id),day=d.date||nextD(m),r=b.routes[day]=b.routes[day]||[],i=r.indexOf(m.id);if(i<0){if(!isPlus()&&r.length>=LIM.route){toast(`Ohne Plus passen ${LIM.route} Märkte in eine Route.`);return false}r.push(m.id);statHit(m,'route');U.routeDay=day;toast(`Zur Route am ${fmtD(day)} hinzugefügt`)}else{r.splice(i,1);toast('Aus der Route entfernt')}},
  moreList(){U.listN=(U.listN||40)+40;$('#results').innerHTML=vResults();dmapAfter();updateScales();return false},
  calHit(d){statHit(mk(d.id),'cal');save();return false},
@@ -1558,4 +1558,30 @@ window.addEventListener('hashchange',()=>{if(route())render()});A_contact();wind
 plzLoad().then(ok=>{if(!ok)return;const z=me().plz;if(z&&!PLZ_EXACT[z]){delete U.views.discover;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){if($('#results')){$('#results').innerHTML=vResults();dmapAfter()}}else render()}});
 document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.id==='rc'){const n=$('#rc-n');const i=Math.round(t.scrollLeft/t.clientWidth);if(n)n.textContent=(i+1)+' / '+t.children.length;const B=$('#rc-b'),W=$('#rc-f');if(B)B.disabled=i<=0;if(W)W.disabled=i>=t.children.length-1}},true);
 </script>
-<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script><script>
+/* Bewertung im Store (einmalig). iPhone-App: offizielles Apple-Fenster (Plugin InAppReview).
+   Android-App (TWA): kleiner eigener Hinweis mit Link zum Play Store, weil die Web-Hülle das Google-Fenster nicht aufrufen kann.
+   Im normalen Browser wird nie gefragt. Gefragt wird frühestens am 2. Nutzungstag beim 3. gemerkten Markt. Speicher: tr_bewertung_v1 */
+(function(){
+ var K='tr_bewertung_v1';
+ function L(){try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return{}}}
+ function W(s){try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}}
+ try{if(/^android-app:/.test(document.referrer))sessionStorage.setItem('tr_twa','1')}catch(e){}
+ function twa(){try{return sessionStorage.getItem('tr_twa')==='1'||'getDigitalGoodsService' in window}catch(e){return false}}
+ var s=L(),h=new Date().toISOString().slice(0,10);if(s.tag!==h){s.tag=h;s.tage=(s.tage||0)+1;W(s)}
+ function playHinweis(){
+  var o=document.createElement('div');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
+  o.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px';
+  o.innerHTML='<div style="background:#fff;color:#111;border-radius:18px;max-width:420px;width:100%;padding:20px 18px;font:15px/1.45 system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.25)"><b style="font-size:18px">Gefällt dir Trödelradar?</b><p style="margin:8px 0 16px">Eine kurze Bewertung im Play Store hilft uns sehr, damit mehr Leute ihre Flohmärkte finden.</p><div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" data-x="0" style="border:0;background:#eee;border-radius:12px;padding:10px 14px;font:inherit">Später</button><button type="button" data-x="1" style="border:0;background:#1746C9;color:#fff;border-radius:12px;padding:10px 14px;font:inherit;font-weight:600">Jetzt bewerten</button></div></div>';
+  o.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-x]');if(!b&&e.target!==o)return;if(b&&b.dataset.x==='1')location.href='https://play.google.com/store/apps/details?id=de.nounstudio.troedelradar';o.remove()});
+  document.body.appendChild(o);
+ }
+ window.NS_BEWERTUNG=function(){
+  var C=window.Capacitor,ios=!!(C&&C.Plugins&&C.Plugins.InAppReview),and=!ios&&twa();
+  if(!ios&&!and)return;
+  var s=L();if(s.gefragt)return;s.momente=(s.momente||0)+1;W(s);
+  if((s.tage||0)<2||s.momente<3)return;s.gefragt=Date.now();W(s);
+  setTimeout(function(){if(ios)C.Plugins.InAppReview.requestReview().catch(function(){});else playHinweis()},1500);
+ };
+})();
+</script></body></html>
